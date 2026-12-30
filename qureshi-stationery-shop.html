@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qureshi Stationery Shop</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet"><style>
+:root{--navy:#1F2A44;--coral:#FF6B5A;--mustard:#F2B134;--cream:#FAF7F2;--ink:#2B2B2B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;background:var(--cream);color:var(--ink);line-height:1.5}
+h1,h2,h3{font-family:Poppins,sans-serif;color:var(--navy);line-height:1.25}a{color:var(--navy)}
+header{position:sticky;top:0;z-index:2;background:var(--navy);display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:center;justify-content:space-between}
+header a,footer a{color:#fff;text-decoration:none}.logo{font:700 1.2rem Poppins,sans-serif}nav{display:flex;gap:14px;flex-wrap:wrap}
+#search{display:flex;gap:6px;flex:1;max-width:420px;min-width:220px}#search input{flex:1;min-width:0}
+input,select,textarea,button,.btn{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #ccc}
+button,.btn{background:var(--coral);color:var(--navy);border:0;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{filter:brightness(1.08)}button:disabled{background:#ccc;cursor:default}.alt{background:var(--mustard)}
+main{max-width:1100px;margin:auto;padding:16px;min-height:70vh}.hero{background:var(--navy);border-radius:16px;padding:40px 24px}.hero h1,.hero p{color:#fff}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 3px 12px #0001;display:flex;flex-direction:column;gap:8px;transition:.2s}.card:hover{transform:translateY(-3px)}
+.pic{font-size:64px;text-align:center}.pic img{width:100%;height:130px;object-fit:cover;border-radius:8px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{background:var(--mustard);padding:8px 12px;border-radius:8px}.hero .btn{margin-top:8px}.card a{text-decoration:none}.form{display:grid;gap:10px;max-width:480px}
+footer{background:var(--navy);display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:24px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:none}iframe{width:100%;height:300px;border:0}
+</style></head><body>
+<header><a class="logo" href="#home"></a><form id="search"><input type="search" placeholder="Search products" aria-label="Search"><button>Search</button></form>
+<nav><a href="#home">Home</a><a href="#shop">Shop</a><a href="#wishlist">♡ <b id="wc">0</b></a><a href="#cart">🛒 <b id="cc">0</b></a><a href="#about">About</a><a href="#contact">Contact</a></nav></header>
+<main id="app"></main>
+<footer><a href="#delivery">Delivery</a><a href="#returns">Returns</a><a href="#privacy">Privacy Policy</a><a href="#contact">Contact</a></footer>
+<div id="toast" role="status"></div><script>
+// EDIT THIS SECTION ONLY: shop details and products.
+const SHOP = {
+  name: "Qureshi Stationery Shop",
+  owner: "Abdul Basit",
+  whatsapp: "923174555215",     // e.g. "923001234567" (no + or spaces). Orders are sent here.
+  phone: "03174555215",        // shown on Contact page
+  address: "",         // also used for the map
+  delivery: 200,       // delivery charge in Rs.
+  jazzcash: { title: "", number: "" },  // leave empty to hide this option
+  easypaisa:{ title: "Abdul Basit", number: "03174555215" },
+  returnDays: 7,
+  sampleMode: false    // true blocks ordering
+};
+// image: put a photo path such as "images/register.jpg", or leave "" to show the icon
+const PRODUCTS = [
+ [1,"Ruled Register 200 Pages","Notebooks & Registers","Local",280,"📒"],
+ [2,"Spiral Notebook A4","Notebooks & Registers","Local",350,"📓"],
+ [3,"Blue Ballpoint Pens (10)","Pens & Pencils","Piano",250,"🖊️"],
+ [4,"HB Pencils (12)","Pens & Pencils","Deer",220,"✏️"],
+ [5,"Colour Pencils (24)","Art Supplies","Deer",480,"🖍️"],
+ [6,"Water Colour Set","Art Supplies","Local",390,"🎨"],
+ [7,"Stapler with Pins","Office Supplies","Local",450,"📎"],
+ [8,"Scissors","Office Supplies","Local",180,"✂️"],
+ [9,"School Backpack","School Bags","Local",1850,"🎒"],
+ [10,"Geometry Box","Geometry Boxes","Local",320,"📐"],
+ [11,"Clear File Folder","Files & Folders","Local",150,"📁"],
+ [12,"Ring Binder File","Files & Folders","Local",300,"🗂️"]
+].map(([id,name,cat,brand,price,icon])=>({id,name,cat,brand,price,icon,image:"",inStock:true,isNew:id>8,best:id<5,oldPrice:0,desc:name+" for school, college and office use."}));
+</script>
+<script>
+const $=s=>document.querySelector(s), app=$("#app");
+const load=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch{return[]}};
+const save=()=>{try{localStorage.setItem("cart",JSON.stringify(cart));localStorage.setItem("wish",JSON.stringify(wish))}catch{}};
+const find=id=>PRODUCTS.find(p=>p.id===+id);
+let cart=load("cart").filter(i=>find(i.id)), wish=load("wish").filter(find), f={q:"",cat:"",brand:"",max:"",sort:""};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rs=n=>"Rs. "+n.toLocaleString("en-PK");
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",2500)};
+const pic=p=>`<div class="pic">${p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:p.icon}</div>`;
+const card=p=>`<div class="card"><a href="#product/${p.id}">${pic(p)}<b>${esc(p.name)}</b></a><div>${p.oldPrice?`<s>${rs(p.oldPrice)}</s> `:""}${rs(p.price)}</div><div class="row"><button data-add="${p.id}" ${p.inStock?"":"disabled"}>${p.inStock?"Add to Cart":"Out of stock"}</button><button class="alt" data-wish="${p.id}" aria-label="Wishlist">${wish.includes(p.id)?"♥":"♡"}</button></div></div>`;
+const grid=l=>l.length?`<div class="grid">${l.map(card).join("")}</div>`:"<p>No products found.</p>";
+const uniq=k=>[...new Set(PRODUCTS.map(p=>p[k]))];
+const opts=(a,v,label)=>`<option value="">${label}</option>`+a.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+const total=()=>cart.reduce((s,i)=>s+find(i.id).price*i.qty,0);
+function results(){let l=PRODUCTS.filter(p=>(!f.q||(p.name+p.cat+p.brand).toLowerCase().includes(f.q.toLowerCase()))&&(!f.cat||p.cat===f.cat)&&(!f.brand||p.brand===f.brand)&&(!f.max||p.price<=+f.max));
+ if(f.sort)l.sort((a,b)=>f.sort==="low"?a.price-b.price:f.sort==="high"?b.price-a.price:a.name.localeCompare(b.name));$("#res").innerHTML=grid(l)}
+function wa(text){if(!/^92\d{10}$/.test(SHOP.whatsapp)){toast("Shop WhatsApp number is not set yet (data.js)");return false}
+ location.href=`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(text)}`;return true}
+function cartPage(){if(!cart.length)return `<h2>Your cart is empty</h2><a class="btn" href="#shop">Shop Now</a>`;
+ const pay=["Cash on Delivery"];if(SHOP.jazzcash.number)pay.push("JazzCash");if(SHOP.easypaisa.number)pay.push("Easypaisa");
+ return `<h2>Your Cart</h2>${cart.map(i=>{const p=find(i.id);return `<div class="card row" style="flex-direction:row;margin-bottom:8px"><b style="flex:1">${esc(p.name)}</b><button data-qty="${p.id}" data-d="-1" aria-label="Decrease">−</button>${i.qty}<button data-qty="${p.id}" data-d="1" aria-label="Increase">+</button><span>${rs(p.price*i.qty)}</span><button class="alt" data-del="${p.id}">Remove</button></div>`}).join("")}
+ <p>Subtotal: ${rs(total())}<br>Delivery: ${rs(SHOP.delivery)}<br><b>Total: ${rs(total()+SHOP.delivery)}</b></p>
+ <h2>Checkout</h2><form class="form" id="order"><input name="n" placeholder="Full name" required minlength="3"><input name="p" placeholder="Phone 03XXXXXXXXX" required pattern="03[0-9]{9}" inputmode="numeric"><textarea name="a" placeholder="Full address" required minlength="10"></textarea><input name="c" placeholder="City" required minlength="2">
+ <select name="m" id="pay">${pay.map(x=>`<option>${x}</option>`).join("")}</select><div id="acct"></div><button>Place Order on WhatsApp</button></form>`}
+function page(){const [r,id]=location.hash.slice(1).split("/");let h="";
+ if(r==="shop")h=`<h2>Shop</h2><div class="row"><select data-f="cat">${opts(uniq("cat"),f.cat,"All categories")}</select><select data-f="brand">${opts(uniq("brand"),f.brand,"All brands")}</select><input data-f="max" type="number" min="0" placeholder="Max price" value="${esc(f.max)}"><select data-f="sort"><option value="">Sort</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name</option></select><button id="clear">Clear</button></div><p id="res"></p>`;
+ else if(r==="product"&&find(id)){const p=find(id);h=`<div class="card">${pic(p)}<h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><h3>${rs(p.price)}</h3><p>${p.inStock?"In stock":"Out of stock"}</p><div class="row"><input id="q" type="number" min="1" max="99" value="1" aria-label="Quantity"><button data-add="${p.id}" ${p.inStock?"":"disabled"}>Add to Cart</button><button class="alt" data-wish="${p.id}">${wish.includes(p.id)?"♥ Saved":"♡ Wishlist"}</button></div></div><h3>Related items</h3>${grid(PRODUCTS.filter(x=>x.cat===p.cat&&x.id!==p.id))}`}
+ else if(r==="cart")h=cartPage();
+ else if(r==="wishlist")h=`<h2>Wishlist</h2>${grid(wish.map(find))}`;
+ else if(r==="about")h=`<h2>About Us</h2><p>${esc(SHOP.name)} supplies stationery for students, teachers and offices.</p><p>Owner: ${esc(SHOP.owner)}</p>`;
+ else if(r==="contact")h=`<h2>Contact</h2><p>${esc(SHOP.owner)}<br>${esc(SHOP.phone)}${SHOP.address?"<br>"+esc(SHOP.address):""}</p><p class="row"><a class="btn" href="tel:${SHOP.phone}">Call Now</a><a class="btn alt" href="https://wa.me/${SHOP.whatsapp}">WhatsApp Us</a></p><form class="form" id="msg"><input name="n" placeholder="Your name" required><textarea name="t" placeholder="Message" required></textarea><button>Send on WhatsApp</button></form>${SHOP.address?`<iframe title="Map" src="https://maps.google.com/maps?q=${encodeURIComponent(SHOP.address)}&output=embed"></iframe>`:""}`;
+ else if(r==="delivery")h=`<h2>Delivery Policy</h2><p>Delivery charge is ${rs(SHOP.delivery)}. We confirm your order and expected delivery time on WhatsApp.</p>`;
+ else if(r==="returns")h=`<h2>Return Policy</h2><p>Unused items in original packing can be returned within ${SHOP.returnDays} days of delivery. Contact us on WhatsApp first. Damaged or wrong items are replaced or refunded.</p>`;
+ else if(r==="privacy")h=`<h2>Privacy Policy</h2><p>Your name, phone and address are used only to process your order and are sent to us through WhatsApp. Your cart and wishlist are saved in your own browser.</p>`;
+ else h=`<section class="hero"><h1>Everything for study and work</h1><p>${esc(SHOP.name)}: order online, confirm on WhatsApp.</p><a class="btn" href="#shop">Shop Now</a></section><h2>Categories</h2><div class="row">${uniq("cat").map(c=>`<button class="alt" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div><h2>Best Sellers</h2>${grid(PRODUCTS.filter(p=>p.best))}<h2>New Arrivals</h2>${grid(PRODUCTS.filter(p=>p.isNew))}${PRODUCTS.some(p=>p.oldPrice)?`<h2>Offers</h2>${grid(PRODUCTS.filter(p=>p.oldPrice))}`:""}`;
+ app.innerHTML=(SHOP.sampleMode?'<p class="note">Sample products and prices. Not open for orders yet.</p>':'<p class="note">Price, stock and delivery are confirmed on WhatsApp before your order is final.</p>')+h;
+ if(r==="shop"){$('[data-f="sort"]').value=f.sort;results()}counts()}
+function counts(){$("#cc").textContent=cart.reduce((s,i)=>s+i.qty,0);$("#wc").textContent=wish.length}
+function redraw(){save();const y=scrollY;page();scrollTo(0,y)}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.add){const n=Math.min(99,Math.max(1,parseInt($("#q")?.value)||1)),i=cart.find(i=>i.id===+d.add);i?i.qty=Math.min(99,i.qty+n):cart.push({id:+d.add,qty:n});save();counts();toast("Added to cart")}
+ else if(d.wish){const id=+d.wish;wish=wish.includes(id)?wish.filter(x=>x!==id):[...wish,id];redraw()}
+ else if(d.qty){const i=cart.find(i=>i.id===+d.qty);i.qty=Math.min(99,Math.max(1,i.qty+ +d.d));redraw()}
+ else if(d.del){cart=cart.filter(i=>i.id!==+d.del);redraw()}
+ else if(d.cat){f={q:"",cat:d.cat,brand:"",max:"",sort:""};location.hash="shop"}
+ else if(b.id==="clear"){f={q:"",cat:"",brand:"",max:"",sort:""};page()}});
+document.addEventListener("input",e=>{const k=e.target.dataset.f;if(k){f[k]=e.target.value;results()}
+ if(e.target.id==="pay"){const a=SHOP[e.target.value.toLowerCase()];$("#acct").textContent=a?`Send to ${a.title}, ${a.number}, then share the screenshot on WhatsApp.`:""}});
+document.addEventListener("submit",e=>{e.preventDefault();const t=e.target;
+ if(t.id==="search"){f={q:t.querySelector("input").value.trim(),cat:"",brand:"",max:"",sort:""};location.hash==="#shop"?page():location.hash="shop";return}
+ const v=Object.fromEntries(new FormData(t));
+ if(t.id==="msg")return void wa(`Message from ${v.n}: ${v.t}`);
+ if(SHOP.sampleMode)return toast("Shop is in sample mode (data.js)");
+ wa(`New order - ${SHOP.name}\n${cart.map(i=>`${find(i.id).name} x ${i.qty} = ${rs(find(i.id).price*i.qty)}`).join("\n")}\nDelivery: ${rs(SHOP.delivery)}\nTotal: ${rs(total()+SHOP.delivery)}\nPayment: ${v.m}\nName: ${v.n}\nPhone: ${v.p}\nAddress: ${v.a}, ${v.c}`)});
+addEventListener("hashchange",()=>{page();scrollTo(0,0)});
+$(".logo").textContent=SHOP.name;document.title=SHOP.name;page();
+</script></body></html>
